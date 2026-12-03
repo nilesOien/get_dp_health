@@ -1,5 +1,7 @@
 import logging
 import os
+import signal
+import threading
 from datetime import UTC, datetime
 from typing import TypedDict
 
@@ -18,6 +20,25 @@ from sqlalchemy.exc import NoResultFound
 from sqlalchemy.orm import sessionmaker
 from sunpy.net import Fido, vso
 from sunpy.net import attrs as a
+
+
+# Need to do this because otherwise parfive messes with
+# interrupt handling.
+def _fetch_preserving_signals(result, num):
+    on_main = threading.current_thread() is threading.main_thread()
+    saved = (
+        {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
+        if on_main
+        else {}
+    )
+    try:
+        return Fido.fetch(
+            result[:num], path="./out_tmp/{file}", progress=False, overwrite=True
+        )
+    finally:
+        for s, h in saved.items():
+            signal.signal(s, h)
+
 
 logger = logging.getLogger(__name__)
 
@@ -163,9 +184,7 @@ async def vso_query(
     # Try to download data, see how that goes. Need to set overwrite=True or if the
     # data file already exists then the data will not be downloaded again.
     try:
-        files = await Fido.fetch(
-            result[:num], path="./out_tmp/{file}", progress=False, overwrite=True
-        )
+        files = _fetch_preserving_signals(result, num)
     except Exception:
         logger.exception(
             "Download for %s,%s,%s threw an exception",
