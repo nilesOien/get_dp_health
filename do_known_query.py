@@ -77,7 +77,7 @@ def close_dict(return_dict, startTime, status, code, downloads_done=0):
     return_dict["downloads_done"] = downloads_done
 
 
-def vso_query(
+async def vso_query(
     provider: str, source: str, instrument: str, num_downloads: int
 ) -> returnClass:
     """
@@ -163,7 +163,7 @@ def vso_query(
     # Try to download data, see how that goes. Need to set overwrite=True or if the
     # data file already exists then the data will not be downloaded again.
     try:
-        files = Fido.fetch(
+        files = await Fido.fetch(
             result[:num], path="./out_tmp/{file}", progress=False, overwrite=True
         )
     except Exception:

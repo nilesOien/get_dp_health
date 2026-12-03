@@ -63,30 +63,13 @@ class dpHealthResponseClass(BaseModel):
     endTime: str
 
 
-# Note that for both the GET and POST end points, I do this :
-# def health_status..
-# I DON'T do this :
-# async def health_status...
-# even though that's what you see more often.
-#
-# The reason is (this is from AI) :
-# Otherwise, the whole server blocks during a check.
-# If the endpoints are async def, then vso_query is entirely blocking: the database query, the VSO search, and the download.
-# That would block the event loop, and with --workers 1, the server can't serve anything else while a check runs.
-# The simplest fix is to change the three endpoints to plain def. FastAPI then runs them in a thread pool, and the loop stays free.
-# Rule of thumb: use async def only when everything slow inside the function is awaited,
-# such as an async database driver or await dl.run_download().
-# If the function calls regular blocking libraries, which includes sunpy, SQLAlchemy's standard session, and requests, use plain def.
-#
-
-
 # The GET service front end, passes arguments back to do_known_query.vso_query() and returns the result.
 @getDPhealthApp.get(
     "/get-dp-health-get",
     response_model=dpHealthResponseClass,
     tags=["get-dp-health-get"],
 )
-def health_status_get(
+async def health_status_get(
     provider: str = Query(..., min_length=1, description="VSO provider"),
     source: str = Query(..., min_length=1, description="VSO source"),
     instrument: str = Query(..., min_length=1, description="VSO instrument"),
@@ -98,7 +81,7 @@ def health_status_get(
     """
     Returns the JSON response for a GET request.
     """
-    return do_known_query.vso_query(provider, source, instrument, num_downloads)
+    return await do_known_query.vso_query(provider, source, instrument, num_downloads)
 
 
 # The POST service front end, passes arguments back to do_known_query.vso_query() and returns the result.
@@ -121,11 +104,11 @@ class dpHealthRequestClass(BaseModel):
     response_model=dpHealthResponseClass,
     tags=["get-dp-health-post"],
 )
-def health_status_post(request: dpHealthRequestClass):
+async def health_status_post(request: dpHealthRequestClass):
     """
     Returns the JSON response for a POST request.
     """
-    return do_known_query.vso_query(
+    return await do_known_query.vso_query(
         request.provider, request.source, request.instrument, request.num_downloads
     )
 

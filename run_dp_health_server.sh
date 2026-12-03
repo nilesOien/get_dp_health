@@ -23,7 +23,7 @@ then
 fi
 
 # Run the server under UV management.
-uv run uvicorn get_dp_health:getDPhealthApp --host `hostname -f` --port "$portnum" --workers 5 --timeout-graceful-shutdown 10
+uv run uvicorn get_dp_health:getDPhealthApp --host `hostname -f` --port "$portnum" --workers 5 --timeout-graceful-shutdown 5
 
 exit 0
 
